@@ -5,7 +5,7 @@
 [![Protocol](https://img.shields.io/badge/AMBA-AXI3%20%2F%20AXI4-2e7d32.svg)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-`AXI_VIP` is a standalone, multi-lane AMBA AXI3 and AMBA AXI4 Verification IP built in IEEE 1800 SystemVerilog and UVM 1.2. All prose follows the ASD-STE100 standard (approximately 80% compliance), and every metric maps directly to source code in `AXI_VIP/`.
+`AXI_VIP` is a standalone, multi-lane AMBA AXI3 and AMBA AXI4 Verification IP built in IEEE 1800 SystemVerilog and UVM 1.2. 
 
 ---
 
