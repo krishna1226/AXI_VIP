@@ -1,0 +1,403 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1080" width="1440" height="1080">
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, Helvetica, sans-serif; }
+      .title { font-size: 20px; font-weight: 700; fill: #1a365d; }
+      .subtitle { font-size: 12px; font-weight: 500; fill: #4a5568; }
+      .layer-title { font-size: 13px; font-weight: 700; fill: #ffffff; }
+      .box-title { font-size: 12px; font-weight: 700; fill: #1a365d; }
+      .box-sub { font-size: 10.5px; font-weight: 600; fill: #2b6cb0; }
+      .body { font-size: 10px; fill: #2d3748; }
+      .mono { font-family: Consolas, "Courier New", monospace; font-size: 9.2px; fill: #2d3748; }
+      .badge-txt { font-size: 9px; font-weight: 700; fill: #1a365d; }
+      .bus-txt { font-family: Consolas, "Courier New", monospace; font-size: 9.5px; font-weight: 600; fill: #1a365d; }
+    </style>
+
+    <!-- Sharp Pointy Triangular Arrowheads (Zero blunt notches) -->
+    <marker id="arrow-navy" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 2 L 11 6 L 0 10 Z" fill="#1a365d"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 2 L 11 6 L 0 10 Z" fill="#1a5fb4"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 2 L 11 6 L 0 10 Z" fill="#2e7d32"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 2 L 11 6 L 0 10 Z" fill="#c01c28"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 2 L 11 6 L 0 10 Z" fill="#6b46c1"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 2 L 11 6 L 0 10 Z" fill="#b7791f"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1440" height="1080" fill="#f8f9fa"/>
+
+  <!-- Header -->
+  <text x="40" y="28" class="title">AXI3 / AXI4 UVM Verification IP (AXI_VIP) — Full Component Architecture</text>
+  <text x="40" y="45" class="subtitle">34 ENV files | 137 TEST files (54 tests) | 1 TOP file | 32 AXI signals | 59 SVAs + 26 cov_* directives | 11 Covergroups</text>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 1: TEST, CONFIG & 3-LAYER STIMULUS ARCHITECTURE (y=58..200)        -->
+  <!-- ====================================================================== -->
+
+  <!-- axi_test_config -->
+  <rect x="40" y="58" width="290" height="142" rx="6" fill="#ffffff" stroke="#2b6cb0" stroke-width="1.8"/>
+  <rect x="40" y="58" width="290" height="24" rx="6" fill="#2b6cb0"/>
+  <rect x="40" y="74" width="290" height="8" fill="#2b6cb0"/>
+  <text x="185" y="75" text-anchor="middle" class="layer-title">axi_test_config</text>
+  <text x="52" y="100" class="mono">protocol_version (AXI3 / AXI4)</text>
+  <text x="52" y="116" class="mono">num_agents (1..4) | ref_mode</text>
+  <text x="52" y="132" class="mono">master/slave active_passive, pipelined</text>
+  <text x="52" y="148" class="mono">max_pipeline_depth | slave_fifo_depth</text>
+  <text x="52" y="164" class="mono">clk_half_period | reset_cycles</text>
+  <text x="52" y="180" class="mono">drain_time (100ns) | drain_cycles</text>
+  <text x="52" y="193" class="body" fill="#718096">Per-lane m_cfgs[] / s_cfgs[] overrides</text>
+
+  <!-- axi_base_test & 3-Layer Sequence Stack -->
+  <rect x="370" y="58" width="700" height="142" rx="6" fill="#ffffff" stroke="#1a365d" stroke-width="2"/>
+  <rect x="370" y="58" width="700" height="24" rx="6" fill="#1a365d"/>
+  <rect x="370" y="74" width="700" height="8" fill="#1a365d"/>
+  <text x="720" y="75" text-anchor="middle" class="layer-title">Layer 3: axi_base_test (54 Tests: Base + T1..T7.11) — Template Method + Strict Auto-Objection</text>
+
+  <!-- Layer 2: axi_virtual_base_seq -->
+  <rect x="386" y="94" width="212" height="94" rx="5" fill="#ebf8ff" stroke="#2b6cb0" stroke-width="1.5"/>
+  <text x="492" y="111" text-anchor="middle" class="box-title">axi_virtual_base_seq</text>
+  <text x="492" y="125" text-anchor="middle" class="box-sub">Layer 2: 53 VSEQS/</text>
+  <text x="396" y="142" class="mono">start_master_seq(lane)</text>
+  <text x="396" y="156" class="mono">start_slave_seq(lane)</text>
+  <text x="396" y="170" class="mono">start_all_slaves()</text>
+  <text x="396" y="183" class="mono">is_rtl_dut_mode()</text>
+
+  <!-- Layer 1: axi_master_base_seq -->
+  <rect x="614" y="94" width="212" height="94" rx="5" fill="#f0fff4" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="720" y="111" text-anchor="middle" class="box-title">axi_master_base_seq</text>
+  <text x="720" y="125" text-anchor="middle" class="box-sub" fill="#2e7d32">Layer 1: SEQS/</text>
+  <text x="624" y="142" class="mono">seq_mode: SEQ_PAIRS/WR/RD</text>
+  <text x="624" y="156" class="mono">strb_mode: FULL/EXACT/SPARSE</text>
+  <text x="624" y="170" class="mono">burst_types / burst_sizes</text>
+  <text x="624" y="183" class="mono">display_strb_table()</text>
+
+  <!-- Layer 1: axi_slave_base_seq -->
+  <rect x="842" y="94" width="212" height="94" rx="5" fill="#fffaf0" stroke="#b7791f" stroke-width="1.5"/>
+  <text x="948" y="111" text-anchor="middle" class="box-title">axi_slave_base_seq</text>
+  <text x="948" y="125" text-anchor="middle" class="box-sub" fill="#b7791f">Layer 1: Reactive Responder</text>
+  <text x="852" y="142" class="mono">deferred_rd_q[$] (RAW)</text>
+  <text x="852" y="156" class="mono">hook_storage_write / read</text>
+  <text x="852" y="170" class="mono">hook_get_bresp / rresp</text>
+  <text x="852" y="183" class="mono">hook_bvalid / rvalid_delay</text>
+
+  <!-- axi_env_config + axi_defines_pkg -->
+  <rect x="1110" y="58" width="290" height="142" rx="6" fill="#ffffff" stroke="#6b46c1" stroke-width="1.8"/>
+  <rect x="1110" y="58" width="290" height="24" rx="6" fill="#6b46c1"/>
+  <rect x="1110" y="74" width="290" height="8" fill="#6b46c1"/>
+  <text x="1255" y="75" text-anchor="middle" class="layer-title">axi_env_config &amp; axi_defines_pkg</text>
+  <text x="1122" y="100" class="mono">AXI_ADDR/DATA/ID/STRB_WIDTH</text>
+  <text x="1122" y="116" class="mono">AXI_MAX_AGENTS=4 | AXI_DRAIN_TIME=100ns</text>
+  <text x="1122" y="132" class="mono">has_master_uvc | has_slave_uvc</text>
+  <text x="1122" y="148" class="mono">has_ref_model | has_scoreboard</text>
+  <text x="1122" y="164" class="mono">max_orphans | enable_storage_err_map</text>
+  <text x="1122" y="180" class="mono">slave_fifo_overflow_fatal</text>
+  <text x="1122" y="193" class="mono">rtl_dut_mode (+RTL_DUT_MODE=1)</text>
+
+  <!-- Top Row Connectors -->
+  <path d="M 330 129 H 370" fill="none" stroke="#2b6cb0" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <path d="M 1070 129 H 1110" fill="none" stroke="#6b46c1" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 2: axi_env CONTAINER (y=244..828)                                  -->
+  <!-- ====================================================================== -->
+  <rect x="40" y="244" width="1360" height="584" rx="8" fill="#ffffff" stroke="#1a365d" stroke-width="2.2"/>
+  <rect x="40" y="244" width="1360" height="24" rx="8" fill="#1a365d"/>
+  <rect x="40" y="260" width="1360" height="8" fill="#1a365d"/>
+  <text x="58" y="261" text-anchor="start" class="layer-title">axi_env (uvm_env) — Dynamic Multi-Lane Environment (1..AXI_MAX_AGENTS)</text>
+
+  <!-- Config_db arrow from axi_env_config to axi_env -->
+  <path d="M 1255 200 V 244" fill="none" stroke="#6b46c1" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrow-purple)"/>
+  <rect x="1267" y="213" width="98" height="18" rx="3" fill="#ffffff" stroke="#6b46c1" stroke-width="1"/>
+  <text x="1316" y="225" text-anchor="middle" class="badge-txt">uvm_config_db</text>
+
+  <!-- Arrow: axi_virtual_base_seq -> axi_virtual_sequencer (clear of left-aligned axi_env header text) -->
+  <path d="M 492 188 V 222 H 720 V 278" fill="none" stroke="#1a5fb4" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="556" y="213" width="106" height="18" rx="3" fill="#ffffff" stroke="#1a5fb4" stroke-width="1"/>
+  <text x="609" y="225" text-anchor="middle" class="badge-txt">vseq.start(v_sqr)</text>
+
+  <!-- Top Band Inside axi_env (y=278..350): axi_reset_cb + axi_virtual_sequencer + rules -->
+  <rect x="60" y="278" width="380" height="72" rx="5" fill="#fff5f5" stroke="#c01c28" stroke-width="1.6"/>
+  <text x="250" y="295" text-anchor="middle" class="box-title" fill="#c01c28">axi_reset_cb (uvm_callback — Master &amp; Slave Hooks)</text>
+  <text x="72" y="311" class="mono">trigger: TRIGGER_CYCLES / TIME / PACKETS | rearm()</text>
+  <text x="72" y="326" class="mono">pre_reset() / post_reset() | pre/post_drive_delay</text>
+  <text x="72" y="341" class="mono">start_monitor(m_vif) | start_slave_monitor(s_vif)</text>
+
+  <rect x="490" y="278" width="460" height="72" rx="5" fill="#ebf8ff" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="720" y="295" text-anchor="middle" class="box-title">axi_virtual_sequencer</text>
+  <text x="504" y="312" class="mono">master_sqr[0..AXI_MAX_AGENTS-1] (null if has_master_uvc==0)</text>
+  <text x="504" y="327" class="mono">slave_sqr[0..AXI_MAX_AGENTS-1]  (null if UVM_PASSIVE / RTL)</text>
+  <text x="504" y="342" class="mono">num_agents (1..4) | rtl_dut_mode</text>
+
+  <rect x="1000" y="278" width="380" height="72" rx="5" fill="#faf5ff" stroke="#6b46c1" stroke-width="1.4"/>
+  <text x="1190" y="295" text-anchor="middle" class="box-title" fill="#553c9a">Environment Dynamic Topology Rules</text>
+  <text x="1012" y="312" class="mono">has_master_uvc=0 -&gt; Slave-only / External Master</text>
+  <text x="1012" y="327" class="mono">+RTL_DUT_MODE=1  -&gt; Slave PASSIVE + STORAGE mode</text>
+  <text x="1012" y="342" class="mono">ref_model vif    -&gt; m_vif[0] w/ s_vif[0] fallback</text>
+
+  <!-- ====================================================================== -->
+  <!-- LEFT COLUMN: axi_master_uvc (x=60..484, y=370..814)                    -->
+  <!-- ====================================================================== -->
+  <rect x="60" y="370" width="424" height="444" rx="6" fill="#f7fafc" stroke="#2e7d32" stroke-width="1.8"/>
+  <rect x="60" y="370" width="424" height="22" rx="6" fill="#2e7d32"/>
+  <rect x="60" y="384" width="424" height="8" fill="#2e7d32"/>
+  <text x="470" y="385" text-anchor="end" class="layer-title">axi_master_uvc (master_agents[0..N-1])</text>
+
+  <!-- axi_master_agent -->
+  <rect x="74" y="400" width="396" height="404" rx="5" fill="#ffffff" stroke="#2e7d32" stroke-width="1.4"/>
+  <text x="458" y="417" text-anchor="end" class="box-title" fill="#2e7d32">axi_master_agent #(ADDR_WIDTH, DATA_WIDTH)</text>
+
+  <!-- Master Left Stack (x=86..264) -->
+  <rect x="86" y="430" width="178" height="72" rx="4" fill="#f0fff4" stroke="#2e7d32" stroke-width="1.4"/>
+  <text x="175" y="447" text-anchor="middle" class="box-title">axi_master_sequencer</text>
+  <text x="94" y="463" class="mono">REQ: axi_master_item_base</text>
+  <text x="94" y="477" class="mono">axi_data[] / axi_wstrb[]</text>
+  <text x="94" y="491" class="mono">UVM_ACTIVE only</text>
+
+  <rect x="86" y="532" width="178" height="258" rx="4" fill="#f0fff4" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="175" y="550" text-anchor="middle" class="box-title">axi_master_driver</text>
+  <text x="94" y="568" class="mono">5 Parallel Channel Tasks:</text>
+  <text x="94" y="583" class="mono"> aw_item_q[$] | w_item_q[$]</text>
+  <text x="94" y="598" class="mono"> b_item_q[$]  | ar_item_q[$]</text>
+  <text x="94" y="613" class="mono"> r_item_q[$]  | done_q[$]</text>
+  <text x="94" y="631" class="mono">OOO Reassembly by ID:</text>
+  <text x="94" y="646" class="mono"> b_item_by_id[id][$]</text>
+  <text x="94" y="661" class="mono"> r_item_by_id[id][$]</text>
+  <text x="94" y="676" class="mono"> r_beat_cnt_by_id[id]</text>
+  <text x="94" y="694" class="mono">enable_axi3_w_interleave</text>
+  <text x="94" y="709" class="mono">hook_bready / rready_delay</text>
+  <text x="94" y="727" class="mono">mid_reset_thread (drives</text>
+  <text x="94" y="741" class="mono"> m_vif.reset_n) +</text>
+  <text x="94" y="755" class="mono"> discard_in_flight_txns()</text>
+  <text x="94" y="773" class="mono">UVM_ACTIVE only</text>
+
+  <!-- Master Right Stack (x=280..458) -->
+  <rect x="280" y="430" width="178" height="72" rx="4" fill="#f7fafc" stroke="#4a5568" stroke-width="1.3"/>
+  <text x="369" y="447" text-anchor="middle" class="box-title">axi_master_agent_config</text>
+  <text x="288" y="463" class="mono">active_passive | has_checks</text>
+  <text x="288" y="477" class="mono">is_pipelined | max_pipe_depth</text>
+  <text x="288" y="491" class="mono">enable_drive_delays | w_ilv</text>
+
+  <rect x="280" y="532" width="178" height="106" rx="4" fill="#ebf8ff" stroke="#2b6cb0" stroke-width="1.4"/>
+  <text x="369" y="549" text-anchor="middle" class="box-title">axi_master_coverage</text>
+  <text x="288" y="565" class="mono">6 Covergroups (mon_port):</text>
+  <text x="288" y="579" class="mono"> cg_axi_txn_protocol</text>
+  <text x="288" y="593" class="mono"> cg_axi_wstrb | cg_axi_resp</text>
+  <text x="288" y="607" class="mono"> cg_axi_agent_cfg</text>
+  <text x="288" y="621" class="mono"> cg_axi_id_ext | 4gb_addr</text>
+
+  <rect x="280" y="666" width="178" height="124" rx="4" fill="#f0fff4" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="369" y="683" text-anchor="middle" class="box-title">axi_master_monitor</text>
+  <text x="288" y="701" class="mono">sample_channels() @(mon_cb)</text>
+  <text x="288" y="716" class="mono">pending_wr_by_id[id][$]</text>
+  <text x="288" y="731" class="mono">pending_rd_by_id[id][$]</text>
+  <text x="288" y="746" class="mono">early_w_q[$] (W-before-AW)</text>
+  <text x="288" y="761" class="mono">w/r_beat_cnt_by_id[id]</text>
+  <text x="288" y="778" class="mono">mon_port (analysis_port)</text>
+
+  <!-- Master Connections -->
+  <path d="M 490 314 H 460 V 358 H 175 V 430" fill="none" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <path d="M 175 502 V 532" fill="none" stroke="#2e7d32" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+  <path d="M 100 350 V 360 H 50 V 646 H 86" fill="none" stroke="#c01c28" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+  <path d="M 369 666 V 638" fill="none" stroke="#2b6cb0" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+
+  <!-- ====================================================================== -->
+  <!-- CENTER COLUMN: PREDICTION, SUBSCRIBERS, SCOREBOARD, ENV_COV (x=548..892)-->
+  <!-- ====================================================================== -->
+  <rect x="548" y="370" width="344" height="162" rx="6" fill="#faf5ff" stroke="#6b46c1" stroke-width="1.8"/>
+  <text x="720" y="390" text-anchor="middle" class="box-title" fill="#553c9a">axi_ref_model (Golden Predictor)</text>
+  <text x="560" y="409" class="mono">Modes: DIRECT (snoop) | STORAGE (golden mem[])</text>
+  <text x="560" y="424" class="mono">Subs : slave_sub[] | slave_req_sub[] | slave_aw_sub[]</text>
+  <text x="560" y="439" class="mono">State: active_wr_*_q | sampled_rd_q | deferred_rd_q</text>
+  <text x="560" y="454" class="mono">Hooks: hook_predict_bresp() | hook_predict_rresp()</text>
+  <text x="560" y="469" class="mono">       enable_storage_err_map | enable_raw_hazard_check</text>
+  <text x="560" y="484" class="mono">Reset: Ephemeral mem/queue flush on vif/slv_vif reset</text>
+  <text x="560" y="499" class="mono">Drop : partial_drop_count[] | raw_deferral_count</text>
+  <text x="560" y="517" class="mono">Out  : exp_port[0..N-1] (uvm_analysis_port)</text>
+
+  <rect x="548" y="552" width="344" height="46" rx="5" fill="#edf2f7" stroke="#4a5568" stroke-width="1.4"/>
+  <text x="720" y="570" text-anchor="middle" class="box-title">axi_lane_subscriber #(TRANS_T, PARENT_T)</text>
+  <text x="720" y="587" text-anchor="middle" class="mono">Zero-macro dynamic subscriber arrays (lane_id, is_exp)</text>
+
+  <rect x="548" y="618" width="344" height="132" rx="6" fill="#ebf8ff" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="720" y="637" text-anchor="middle" class="box-title">axi_scoreboard (Pure-TLM Comparator)</text>
+  <text x="560" y="655" class="mono">Subs  : master_sub[0..N-1] | ref_sub[0..N-1]</text>
+  <text x="560" y="670" class="mono">Queues: exp_wr_q[][id][$], act_wr_q[][id][$]</text>
+  <text x="560" y="685" class="mono">        exp_rd_q[][id][$], act_rd_q[][id][$]</text>
+  <text x="560" y="700" class="mono">Checks: 7-field + WSTRB + calc_read_lane_mask()</text>
+  <text x="560" y="715" class="mono">Debug : max_orphans (SCB_MAX_ORPHANS) + table dump</text>
+  <text x="560" y="730" class="mono">Flow  : partial_drop filter + local objections</text>
+
+  <rect x="548" y="766" width="344" height="48" rx="5" fill="#ebf8ff" stroke="#2b6cb0" stroke-width="1.4"/>
+  <text x="720" y="785" text-anchor="middle" class="box-title">cg_axi_env_cfg (in axi_env::report_phase)</text>
+  <text x="720" y="802" text-anchor="middle" class="mono">12 coverpoints: topology, ref_mode, raw/partial/ovf hits</text>
+
+  <!-- Center Connections -->
+  <path d="M 720 532 V 552" fill="none" stroke="#6b46c1" stroke-width="1.6" marker-end="url(#arrow-purple)"/>
+  <path d="M 720 598 V 618" fill="none" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <!-- master_monitor -> axi_scoreboard across wide 90px gap (x=458..548) -->
+  <path d="M 458 706 H 548" fill="none" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <rect x="476" y="682" width="54" height="17" rx="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1"/>
+  <text x="503" y="694" text-anchor="middle" class="badge-txt">mon_port</text>
+
+  <!-- ====================================================================== -->
+  <!-- RIGHT COLUMN: axi_slave_uvc (x=956..1380, y=370..814)                  -->
+  <!-- ====================================================================== -->
+  <rect x="956" y="370" width="424" height="444" rx="6" fill="#f7fafc" stroke="#b7791f" stroke-width="1.8"/>
+  <rect x="956" y="370" width="424" height="22" rx="6" fill="#b7791f"/>
+  <rect x="956" y="384" width="424" height="8" fill="#b7791f"/>
+  <text x="970" y="385" text-anchor="start" class="layer-title">axi_slave_uvc (slave_agents[0..N-1])</text>
+
+  <!-- axi_slave_agent -->
+  <rect x="970" y="400" width="396" height="404" rx="5" fill="#ffffff" stroke="#b7791f" stroke-width="1.4"/>
+  <text x="982" y="417" text-anchor="start" class="box-title" fill="#975a16">axi_slave_agent #(ADDR_WIDTH, DATA_WIDTH)</text>
+
+  <!-- Slave Left Stack (x=982..1152) -->
+  <rect x="982" y="430" width="170" height="72" rx="4" fill="#f7fafc" stroke="#4a5568" stroke-width="1.3"/>
+  <text x="1067" y="447" text-anchor="middle" class="box-title">axi_slave_agent_config</text>
+  <text x="990" y="463" class="mono">active_passive | has_checks</text>
+  <text x="990" y="477" class="mono">is_pipelined | slave_fifo_depth</text>
+  <text x="990" y="491" class="mono">drive_delays | fifo_ovf_fatal</text>
+
+  <rect x="982" y="532" width="170" height="106" rx="4" fill="#ebf8ff" stroke="#2b6cb0" stroke-width="1.4"/>
+  <text x="1067" y="549" text-anchor="middle" class="box-title">axi_slave_coverage</text>
+  <text x="990" y="565" class="mono">4 Covergroups (mon_port):</text>
+  <text x="990" y="579" class="mono"> cg_slv_txn_protocol</text>
+  <text x="990" y="593" class="mono"> cg_slv_wstrb | cg_slv_resp</text>
+  <text x="990" y="607" class="mono"> cg_slv_agent_cfg</text>
+  <text x="990" y="621" class="mono"> cp_txn_latency (cycles)</text>
+
+  <rect x="982" y="666" width="170" height="124" rx="4" fill="#fffaf0" stroke="#b7791f" stroke-width="1.5"/>
+  <text x="1067" y="683" text-anchor="middle" class="box-title">axi_slave_monitor</text>
+  <text x="990" y="701" class="mono">AW-&gt;W-&gt;B-&gt;AR-&gt;R order</text>
+  <text x="990" y="716" class="mono">pending_wr/rd_by_id[id]</text>
+  <text x="990" y="731" class="mono">early_w_q[$] (W-before-AW)</text>
+  <text x="990" y="746" class="mono">mon_port -&gt; ref_model</text>
+  <text x="990" y="761" class="mono">req_port -&gt; slv_sqr.req_imp</text>
+  <text x="990" y="776" class="mono">aw_port  -&gt; slv_sqr.aw_imp</text>
+
+  <!-- Slave Right Stack (x=1178..1348) -->
+  <rect x="1178" y="430" width="170" height="96" rx="4" fill="#fffaf0" stroke="#b7791f" stroke-width="1.5"/>
+  <text x="1263" y="447" text-anchor="middle" class="box-title">axi_slave_sequencer</text>
+  <text x="1186" y="463" class="mono">pending_wr_fifo | rd_fifo</text>
+  <text x="1186" y="478" class="mono">req_imp | aw_imp (RAW)</text>
+  <text x="1186" y="493" class="mono">SLV_FIFO_OVF check</text>
+  <text x="1186" y="508" class="mono">item: axi_slave_item_base</text>
+
+  <rect x="1178" y="546" width="170" height="74" rx="4" fill="#faf5ff" stroke="#6b46c1" stroke-width="1.4"/>
+  <text x="1263" y="563" text-anchor="middle" class="box-title" fill="#553c9a">axi_slave_storage</text>
+  <text x="1186" y="580" class="mono">bit [7:0] mem[addr]</text>
+  <text x="1186" y="595" class="mono">write_burst() / read_burst()</text>
+  <text x="1186" y="610" class="mono">get_beat_addr() / reset_mem</text>
+
+  <rect x="1178" y="640" width="170" height="150" rx="4" fill="#fffaf0" stroke="#b7791f" stroke-width="1.5"/>
+  <text x="1263" y="658" text-anchor="middle" class="box-title">axi_slave_driver</text>
+  <text x="1186" y="676" class="mono">aw_id_q[$] | r_active_ids</text>
+  <text x="1186" y="691" class="mono">pending_rd_by_id[id][$]</text>
+  <text x="1186" y="706" class="mono">r_beat_by_id[id] (R-ilv)</text>
+  <text x="1186" y="721" class="mono">process_w / process_b / r</text>
+  <text x="1186" y="736" class="mono">hook_aw/w/arready_delay</text>
+  <text x="1186" y="751" class="mono">discard_in_flight_txns()</text>
+  <text x="1186" y="766" class="mono">UVM_ACTIVE only</text>
+
+  <!-- Slave Internal & Center Connections -->
+  <!-- virtual_sequencer -> slave_sequencer (clear of left-aligned axi_slave_uvc title) -->
+  <path d="M 950 314 H 980 V 358 H 1263 V 430" fill="none" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <!-- slave_sequencer <-> slave_storage -->
+  <path d="M 1263 526 V 546" fill="none" stroke="#6b46c1" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+  <!-- slave_sequencer -> slave_driver via right gutter x=1358 -->
+  <path d="M 1348 478 H 1358 V 714 H 1348" fill="none" stroke="#b7791f" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <!-- slave_monitor -> slave_coverage -->
+  <path d="M 1067 666 V 638" fill="none" stroke="#2b6cb0" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <!-- slave_monitor req_port/aw_port -> slave_sequencer via center gutter x=1165 -->
+  <path d="M 1152 752 H 1165 V 478 H 1178" fill="none" stroke="#b7791f" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+  <!-- slave_monitor -> axi_ref_model via side channel x=932 (wide gap 892..956) -->
+  <path d="M 982 706 H 932 V 448 H 892" fill="none" stroke="#6b46c1" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+  <rect x="904" y="556" width="56" height="17" rx="3" fill="#ffffff" stroke="#6b46c1" stroke-width="1"/>
+  <text x="932" y="568" text-anchor="middle" class="badge-txt">mon/req</text>
+  <!-- axi_reset_cb -> slave_driver (outer margin x=1390) -->
+  <path d="M 380 350 V 360 H 1390 V 746 H 1348" fill="none" stroke="#c01c28" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+
+  <!-- ====================================================================== -->
+  <!-- ROW 3: axi_tb_top & 32-SIGNAL PHYSICAL INTERFACES (y=874..1058)        -->
+  <!-- ====================================================================== -->
+  <rect x="40" y="874" width="1360" height="184" rx="8" fill="#ffffff" stroke="#1a365d" stroke-width="2.2"/>
+  <rect x="40" y="874" width="1360" height="24" rx="8" fill="#1a365d"/>
+  <rect x="40" y="890" width="1360" height="8" fill="#1a365d"/>
+  <text x="720" y="891" text-anchor="middle" class="layer-title">axi_tb_top #(NUM_AGENTS) — gen_axi_lane[0..N-1] | Clock &amp; Reset Gen | uvm_config_db VIF Binding</text>
+
+  <!-- axi_master_if -->
+  <rect x="60" y="910" width="424" height="134" rx="6" fill="#f0fff4" stroke="#2e7d32" stroke-width="1.8"/>
+  <text x="272" y="930" text-anchor="middle" class="box-title" fill="#2e7d32">axi_master_if #(ADDR_WIDTH, DATA_WIDTH, ID_WIDTH)</text>
+  <text x="72" y="949" class="mono">Clocking: drv_cb (master drive) | mon_cb (passive sample)</text>
+  <text x="72" y="965" class="mono">Control : logic reset_n (startup tb_top, mid-test m_drv)</text>
+  <text x="72" y="981" class="mono">Knobs   : has_checks | protocol_version | enable_watchdog</text>
+  <text x="72" y="997" class="mono">SVAs    : 59 sva_* assertions + final pin-orphan check</text>
+  <text x="72" y="1013" class="mono">Cover   : 26 cov_* cover property directives</text>
+  <text x="72" y="1031" class="mono">ConfigDB: *master_agent_i* -&gt; "vif"</text>
+
+  <!-- axi_slave_if -->
+  <rect x="956" y="910" width="424" height="134" rx="6" fill="#fffaf0" stroke="#b7791f" stroke-width="1.8"/>
+  <text x="1168" y="930" text-anchor="middle" class="box-title" fill="#975a16">axi_slave_if #(ADDR_WIDTH, DATA_WIDTH, ID_WIDTH)</text>
+  <text x="968" y="949" class="mono">Clocking: drv_cb (slave drive)  | mon_cb (passive sample)</text>
+  <text x="968" y="965" class="mono">Control : input reset_n (tied to master_if.reset_n)</text>
+  <text x="968" y="981" class="mono">Knobs   : has_checks | protocol_version | enable_watchdog</text>
+  <text x="968" y="997" class="mono">SVAs    : 59 sva_* assertions + final pin-orphan check</text>
+  <text x="968" y="1013" class="mono">Cover   : 26 cov_* cover property directives</text>
+  <text x="968" y="1031" class="mono">ConfigDB: *slave_agent_i* -&gt; "vif"</text>
+
+  <!-- 5-Channel 32-Signal Bus Bridge (x=484..956) -->
+  <text x="720" y="922" text-anchor="middle" class="box-title">32-Signal Point-to-Point Bus (clk, reset_n + 5 Channels)</text>
+
+  <!-- AW Channel (y=940) -->
+  <path d="M 484 940 H 956" fill="none" stroke="#1a365d" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+  <rect x="536" y="930" width="368" height="18" rx="3" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+  <text x="720" y="942" text-anchor="middle" class="bus-txt">AW[7]: awid, awaddr, awlen, awsize, awburst, awvalid | &lt;- awready</text>
+
+  <!-- W Channel (y=964) -->
+  <path d="M 484 964 H 956" fill="none" stroke="#2e7d32" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+  <rect x="536" y="954" width="368" height="18" rx="3" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+  <text x="720" y="966" text-anchor="middle" class="bus-txt">W[6] : wid (AXI3), wdata, wstrb, wlast, wvalid | &lt;- wready</text>
+
+  <!-- B Channel (y=988) -->
+  <path d="M 956 988 H 484" fill="none" stroke="#b7791f" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <rect x="536" y="978" width="368" height="18" rx="3" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+  <text x="720" y="990" text-anchor="middle" class="bus-txt">B[4] : bid, bresp, bvalid | -&gt; bready</text>
+
+  <!-- AR Channel (y=1012) -->
+  <path d="M 484 1012 H 956" fill="none" stroke="#1a5fb4" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="536" y="1002" width="368" height="18" rx="3" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+  <text x="720" y="1014" text-anchor="middle" class="bus-txt">AR[7]: arid, araddr, arlen, arsize, arburst, arvalid | &lt;- arready</text>
+
+  <!-- R Channel (y=1036) -->
+  <path d="M 956 1036 H 484" fill="none" stroke="#6b46c1" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+  <rect x="536" y="1026" width="368" height="18" rx="3" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+  <text x="720" y="1038" text-anchor="middle" class="bus-txt">R[6] : rid, rdata, rresp, rlast, rvalid | -&gt; rready</text>
+
+  <!-- Vertical Physical Pin Connections (wide 46px gap y=828..874, >=14px badge clearance) -->
+  <path d="M 175 790 V 910" fill="none" stroke="#2e7d32" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <rect x="132" y="842" width="86" height="18" rx="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1"/>
+  <text x="175" y="854" text-anchor="middle" class="badge-txt">drv_cb / rst_n</text>
+
+  <path d="M 369 910 V 790" fill="none" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="339" y="842" width="60" height="18" rx="3" fill="#ffffff" stroke="#2b6cb0" stroke-width="1"/>
+  <text x="369" y="854" text-anchor="middle" class="badge-txt">mon_cb</text>
+
+  <path d="M 1067 910 V 790" fill="none" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="1037" y="842" width="60" height="18" rx="3" fill="#ffffff" stroke="#2b6cb0" stroke-width="1"/>
+  <text x="1067" y="854" text-anchor="middle" class="badge-txt">mon_cb</text>
+
+  <path d="M 1263 790 V 910" fill="none" stroke="#b7791f" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <rect x="1233" y="842" width="60" height="18" rx="3" fill="#ffffff" stroke="#b7791f" stroke-width="1"/>
+  <text x="1263" y="854" text-anchor="middle" class="badge-txt">drv_cb</text>
+</svg>

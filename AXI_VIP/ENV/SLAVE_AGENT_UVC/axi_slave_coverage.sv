@@ -1,0 +1,411 @@
+//------------------------------------------------------------------------------
+// File        : axi_slave_coverage.sv
+// Component   : axi_slave_coverage
+// Package     : axi_slave_pkg
+// Role        : Slave Component
+// Author      : krishna.p
+// Description : Layered functional coverage subscriber sampling observed AXI3/4
+//               slave transactions, beat strobes, responses, latency, and config.
+//------------------------------------------------------------------------------
+
+`ifndef AXI_SLAVE_COVERAGE_SV
+`define AXI_SLAVE_COVERAGE_SV
+
+class axi_slave_coverage #(
+    int unsigned ADDR_WIDTH = `AXI_DEFAULT_ADDR_WIDTH,
+    int unsigned DATA_WIDTH = `AXI_DEFAULT_DATA_WIDTH
+) extends uvm_subscriber#(axi_slave_item_base#(ADDR_WIDTH, DATA_WIDTH));
+
+    localparam int STRB_WIDTH      = DATA_WIDTH / 8;
+    localparam int MAX_SIZE        = $clog2(STRB_WIDTH);
+    localparam int ID_WIDTH        = `AXI_DEFAULT_ID_WIDTH;
+    localparam int MAX_ID          = (1 << ID_WIDTH) - 1;
+    localparam int AT_LEAST_COMMON = (ADDR_WIDTH == 32 && DATA_WIDTH == 32) ? 100 : 1;
+    localparam int AT_LEAST_MED    = (ADDR_WIDTH == 32 && DATA_WIDTH == 32) ? 20  : 1;
+    localparam int AT_LEAST_RARE   = (ADDR_WIDTH == 32 && DATA_WIDTH == 32) ? 4   : 1;
+
+    // Configuration handle (assigned by axi_slave_agent)
+    axi_slave_agent_config#(ADDR_WIDTH, DATA_WIDTH) agent_config;
+
+    // Snapshot fields sampled via built-in cg.sample()
+    protected axi_version_e           s_ver;
+    protected axi_trans_kind_e        s_kind;
+    protected bit [1:0]               s_burst_raw;
+    protected bit [2:0]               s_size_val;
+    protected bit [7:0]               s_len_val;
+    protected bit [ID_WIDTH-1:0]      s_id_val;
+    protected bit                     s_wid_eq_id;
+    protected int unsigned            s_reach_4k;
+    protected bit [1:0]               s_addr_lsb;
+    protected bit                     s_oob_top_space;
+
+    protected axi_strb_pat_e          s_strb_pat;
+    protected axi_resp_e              s_bresp_val;
+    protected axi_resp_e              s_rresp_val;
+    protected bit                     s_mixed_rresp;
+    protected bit                     s_is_multi_beat_rd;
+
+    protected bit                     s_is_pipe;
+    protected int unsigned            s_fifo_depth;
+    protected bit                     s_ovf_fatal;
+    protected uvm_active_passive_enum s_act_pas;
+    protected bit                     s_drive_delays;
+    protected bit                     s_checks_en;
+    protected bit                     s_has_txn_sample;
+    protected int unsigned            s_txn_cycles;
+
+    // Sample counters for report_phase telemetry
+    protected int unsigned txn_sampled_cnt  = 0;
+    protected int unsigned beat_sampled_cnt = 0;
+    protected bit          cfg_sampled      = 1'b0;
+
+    `uvm_component_param_utils(axi_slave_coverage#(ADDR_WIDTH, DATA_WIDTH))
+
+    // Symmetric Slave Protocol Covergroup
+    covergroup cg_slv_txn_protocol;
+        option.per_instance            = 1;
+        type_option.merge_instances    = 1;
+        option.detect_overlap          = 1;
+        option.cross_num_print_missing = 1000;
+
+        cp_version: coverpoint s_ver {
+            option.at_least = AT_LEAST_MED;
+            bins axi3 = {AXI3};
+            bins axi4 = {AXI4};
+        }
+
+        cp_kind: coverpoint s_kind {
+            option.at_least = AT_LEAST_COMMON;
+            bins wr = {WRITE};
+            bins rd = {READ};
+        }
+
+        // Reserved burst encoding 2'b11 is illegal per AMBA AXI
+        cp_burst: coverpoint s_burst_raw {
+            option.at_least = AT_LEAST_MED;
+            bins         fixed    = {2'b00};
+            bins         incr     = {2'b01};
+            bins         wrap     = {2'b10};
+            illegal_bins reserved = {2'b11};
+        }
+
+        // Width-adaptive size bins up to DATA_WIDTH/8 bytes; wider transfers are illegal
+        cp_size: coverpoint s_size_val {
+            option.at_least = AT_LEAST_COMMON;
+            bins         sizes[]         = {[0 : MAX_SIZE]};
+            illegal_bins ill_size_gt_bus = {[MAX_SIZE + 1 : 7]};
+        }
+
+        cp_len: coverpoint s_len_val {
+            option.at_least = AT_LEAST_RARE;
+            bins single      = {0};
+            bins short_burst = {[1:3]};
+            bins mid_burst   = {[4:15]};
+            bins ext_mid     = {[16:63]};
+            bins ext_high    = {[64:254]};
+            bins axi4_max    = {255};
+        }
+
+        // Legal WRAP burst lengths are 2, 4, 8, or 16 beats
+        cp_wrap_len: coverpoint s_len_val iff (s_burst_raw == 2'b10) {
+            option.at_least = AT_LEAST_MED;
+            bins         wrap_2       = {1};
+            bins         wrap_4       = {3};
+            bins         wrap_8       = {7};
+            bins         wrap_16      = {15};
+            illegal_bins ill_wrap_len = {0, 2, [4:6], [8:14], [16:255]};
+        }
+
+        cp_id: coverpoint s_id_val {
+            option.at_least = AT_LEAST_COMMON;
+            bins id_zero  = {0};
+            bins id_low   = {[1:7]};
+            bins id_upper = {[8:MAX_ID]};
+        }
+
+        // AXI3 requires WID == AWID on writes; AXI4 requires WID == 0
+        cp_axi3_wid_match: coverpoint s_wid_eq_id iff (s_ver == AXI3 && s_kind == WRITE) {
+            option.at_least = AT_LEAST_COMMON;
+            bins         wid_eq_id = {1'b1};
+            illegal_bins wid_ne_id = {1'b0};
+        }
+
+        cp_axi4_wid_zero: coverpoint s_wid_eq_id iff (s_ver == AXI4 && s_kind == WRITE) {
+            option.at_least = AT_LEAST_COMMON;
+            bins         wid_zero    = {1'b1};
+            illegal_bins wid_nonzero = {1'b0};
+        }
+
+        // INCR bursts may reach the 4KB boundary (4096) without crossing (>4096 illegal)
+        cp_4k_reach: coverpoint s_reach_4k iff (s_burst_raw == 2'b01) {
+            option.at_least = AT_LEAST_RARE;
+            bins         sub_4k       = {[1:4095]};
+            bins         exact_4k_hit = {4096};
+            illegal_bins ill_4k_cross = {[4097:65536]};
+        }
+
+        cp_unaligned_addr: coverpoint s_addr_lsb {
+            option.at_least = AT_LEAST_COMMON;
+            bins lsb_00 = {2'b00};
+            bins lsb_01 = {2'b01};
+            bins lsb_10 = {2'b10};
+            bins lsb_11 = {2'b11};
+        }
+
+        // Bursts near {ADDR_WIDTH{1'b1}} on slave storage path
+        cp_oob_top_space: coverpoint s_oob_top_space {
+            option.at_least = AT_LEAST_RARE;
+            bins normal_space      = {1'b0};
+            bins top_of_addr_space = {1'b1};
+        }
+
+        cx_kind_x_burst: cross cp_kind, cp_burst {
+            option.at_least = AT_LEAST_MED;
+        }
+
+        cx_burst_x_size: cross cp_burst, cp_size {
+            option.at_least = AT_LEAST_MED;
+        }
+    endgroup
+
+    // Symmetric Slave Beat-Level Write Strobe Covergroup
+    covergroup cg_slv_wstrb;
+        option.per_instance            = 1;
+        type_option.merge_instances    = 1;
+        option.detect_overlap          = 1;
+        option.cross_num_print_missing = 1000;
+
+        cp_size: coverpoint s_size_val {
+            option.at_least = AT_LEAST_COMMON;
+            bins sizes[] = {[0 : MAX_SIZE]};
+        }
+
+        cp_strb_pattern: coverpoint s_strb_pat {
+            option.at_least = AT_LEAST_RARE;
+            bins        strb_zero                = {PAT_ZERO};
+            bins        strb_full                = {PAT_FULL};
+            bins        strb_one_hot             = {PAT_ONE_HOT};
+            ignore_bins multi_handled_separately = {PAT_HALFWORD, PAT_SPARSE};
+        }
+
+        cp_strb_multi_lane: coverpoint s_strb_pat {
+            option.weight   = (STRB_WIDTH >= 4) ? 1 : 0;
+            option.at_least = AT_LEAST_COMMON;
+            bins        strb_halfword             = {PAT_HALFWORD};
+            bins        strb_sparse               = {PAT_SPARSE};
+            ignore_bins single_handled_separately = {PAT_ZERO, PAT_FULL, PAT_ONE_HOT};
+        }
+
+        cx_size_x_strb_pattern: cross cp_size, cp_strb_pattern {
+            option.at_least = AT_LEAST_RARE;
+            ignore_bins narrow_no_full = binsof(cp_size) intersect {[0 : MAX_SIZE - 1]} && binsof(cp_strb_pattern.strb_full);
+            ignore_bins narrow_no_zero = binsof(cp_size) intersect {[0 : MAX_SIZE - 1]} && binsof(cp_strb_pattern.strb_zero);
+        }
+    endgroup
+
+    // Slave Response Covergroup
+    covergroup cg_slv_resp;
+        option.per_instance         = 1;
+        type_option.merge_instances = 1;
+        option.detect_overlap       = 1;
+
+        cp_bresp: coverpoint s_bresp_val iff (s_kind == WRITE) {
+            option.at_least = AT_LEAST_RARE;
+            bins okay   = {OKAY};
+            bins exokay = {EXOKAY};
+            bins slverr = {SLVERR};
+            bins decerr = {DECERR};
+        }
+
+        cp_rresp: coverpoint s_rresp_val iff (s_kind == READ) {
+            option.at_least = AT_LEAST_RARE;
+            bins okay   = {OKAY};
+            bins exokay = {EXOKAY};
+            bins slverr = {SLVERR};
+            bins decerr = {DECERR};
+        }
+
+        // Distinguishes uniform read bursts from mixed-beat error bursts
+        cp_mixed_rresp_burst: coverpoint s_mixed_rresp iff (s_kind == READ && s_is_multi_beat_rd) {
+            option.at_least = AT_LEAST_RARE;
+            bins uniform_resp      = {1'b0};
+            bins mixed_error_burst = {1'b1};
+        }
+    endgroup
+
+    // Slave Agent Configuration & End-to-End Cycle Latency Covergroup
+    covergroup cg_slv_agent_cfg;
+        option.per_instance         = 1;
+        type_option.merge_instances = 1;
+        option.detect_overlap       = 1;
+
+        cp_pipelined: coverpoint s_is_pipe {
+            bins sequential = {1'b0};
+            bins pipelined  = {1'b1};
+        }
+
+        cp_fifo_depth: coverpoint s_fifo_depth {
+            bins shallow  = {[1:4]};
+            bins standard = {[5:32]};
+        }
+
+        cp_fifo_overflow_fatal: coverpoint s_ovf_fatal {
+            bins warn_only  = {1'b0};
+            bins fatal_mode = {1'b1};
+        }
+
+        cp_active_passive: coverpoint s_act_pas {
+            bins active  = {UVM_ACTIVE};
+            bins passive = {UVM_PASSIVE};
+        }
+
+        cp_drive_delays: coverpoint s_drive_delays {
+            bins zero_gap = {1'b0};
+            bins delayed  = {1'b1};
+        }
+
+        cp_checks_en: coverpoint s_checks_en {
+            bins checks_off = {1'b0};
+            bins checks_on  = {1'b1};
+        }
+
+        // End-to-end transaction latency in clock cycles
+        cp_txn_latency: coverpoint s_txn_cycles iff (s_has_txn_sample) {
+            option.at_least = AT_LEAST_MED;
+            bins fast_zero_gap      = {[0:4]};
+            bins normal             = {[5:20]};
+            bins backpressured_long = {[21:$]};
+        }
+    endgroup
+
+    // Constructor
+    function new(string name = "", uvm_component parent = null);
+        super.new(name, parent);
+        cg_slv_txn_protocol = new();
+        cg_slv_wstrb        = new();
+        cg_slv_resp         = new();
+        cg_slv_agent_cfg    = new();
+        cg_slv_txn_protocol.set_inst_name({get_full_name(), ".cg_slv_txn_protocol"});
+        cg_slv_wstrb.set_inst_name({get_full_name(), ".cg_slv_wstrb"});
+        cg_slv_resp.set_inst_name({get_full_name(), ".cg_slv_resp"});
+        cg_slv_agent_cfg.set_inst_name({get_full_name(), ".cg_slv_agent_cfg"});
+    endfunction
+
+    // Analysis subscriber write callback
+    virtual function void write(axi_slave_item_base#(ADDR_WIDTH, DATA_WIDTH) t);
+        virtual axi_slave_if#(ADDR_WIDTH, DATA_WIDTH) vif;
+        bit              has_checks_active;
+        bit              valid_non_xz;
+        bit [ADDR_WIDTH-1:0] max_addr_val;
+        realtime         clk_period;
+        bit              mixed_r;
+        axi_resp_e       first_r;
+
+        if (t == null) return;
+
+        vif = (agent_config != null) ? agent_config.get_vif() : null;
+        has_checks_active = (vif != null) ? vif.has_checks :
+                            ((agent_config != null) ? agent_config.get_has_checks() : 1'b1);
+
+        clk_period = 2.0 * rt_clk_half_period;
+        if (clk_period <= 0.0) clk_period = 10ns;
+
+        if (agent_config != null) begin
+            s_is_pipe        = agent_config.get_is_pipelined();
+            s_fifo_depth     = agent_config.get_slave_fifo_depth();
+            s_ovf_fatal      = agent_config.get_fifo_overflow_fatal();
+            s_act_pas        = agent_config.get_active_passive();
+            s_drive_delays   = agent_config.get_enable_drive_delays();
+            s_checks_en      = has_checks_active;
+            s_has_txn_sample = 1'b1;
+            s_txn_cycles     = (t.end_time >= t.start_time) ? int'((t.end_time - t.start_time) / clk_period) : 0;
+            cg_slv_agent_cfg.sample();
+            cfg_sampled      = 1'b1;
+        end
+
+        valid_non_xz = !$isunknown({t.axi_addr, t.axi_len, t.axi_size, t.axi_burst,
+                                    t.axi_id, t.axi_wid, t.protocol_version, t.axi_kind});
+        if (!has_checks_active || !valid_non_xz)
+            return;
+
+        if ((t.axi_burst == 2'b11) || ((32'd1 << t.axi_size) > STRB_WIDTH))
+            return;
+        if ((t.protocol_version == AXI3 && t.axi_len > 15) ||
+            (t.axi_burst == FIXED && t.axi_len > 15) ||
+            (t.axi_burst == WRAP && !(t.axi_len inside {1, 3, 7, 15})))
+            return;
+
+        s_reach_4k = (int'(t.axi_addr & 12'hFFF)) + ((int'(t.axi_len) + 1) << t.axi_size);
+        if (t.axi_burst == INCR && s_reach_4k > 4096)
+            return;
+
+        s_ver           = t.protocol_version;
+        s_kind          = t.axi_kind;
+        s_burst_raw     = t.axi_burst[1:0];
+        s_size_val      = t.axi_size;
+        s_len_val       = t.axi_len;
+        s_id_val        = t.axi_id;
+        s_wid_eq_id     = (t.protocol_version == AXI3) ? (t.axi_wid == t.axi_id) : (t.axi_wid == '0);
+        s_addr_lsb      = t.axi_addr[1:0];
+        max_addr_val    = {ADDR_WIDTH{1'b1}};
+        s_oob_top_space = (t.axi_addr >= (max_addr_val - 'hFF));
+
+        cg_slv_txn_protocol.sample();
+        txn_sampled_cnt++;
+
+        if (t.axi_kind == WRITE) begin
+            foreach (t.axi_wstrb[i]) begin
+                s_strb_pat = axi_classify_wstrb(64'(t.axi_wstrb[i]), STRB_WIDTH);
+                cg_slv_wstrb.sample();
+                beat_sampled_cnt++;
+            end
+            s_bresp_val        = t.axi_bresp;
+            s_rresp_val        = OKAY;
+            s_mixed_rresp      = 1'b0;
+            s_is_multi_beat_rd = 1'b0;
+            cg_slv_resp.sample();
+        end else begin
+            mixed_r = 1'b0;
+            first_r = (t.axi_rresp.size() > 0) ? t.axi_rresp[0] : OKAY;
+            foreach (t.axi_rresp[i])
+                if (t.axi_rresp[i] != first_r) mixed_r = 1'b1;
+            s_bresp_val        = OKAY;
+            s_mixed_rresp      = mixed_r;
+            s_is_multi_beat_rd = (t.axi_len > 0);
+            foreach (t.axi_rresp[i]) begin
+                s_rresp_val = t.axi_rresp[i];
+                cg_slv_resp.sample();
+                beat_sampled_cnt++;
+            end
+        end
+    endfunction
+
+    // Report phase: ensure 0-txn configs are sampled and publish per-instance coverage telemetry
+    virtual function void report_phase(uvm_phase phase);
+        virtual axi_slave_if#(ADDR_WIDTH, DATA_WIDTH) vif;
+        super.report_phase(phase);
+        if (!cfg_sampled && agent_config != null) begin
+            vif = agent_config.get_vif();
+            s_is_pipe        = agent_config.get_is_pipelined();
+            s_fifo_depth     = agent_config.get_slave_fifo_depth();
+            s_ovf_fatal      = agent_config.get_fifo_overflow_fatal();
+            s_act_pas        = agent_config.get_active_passive();
+            s_drive_delays   = agent_config.get_enable_drive_delays();
+            s_checks_en      = (vif != null) ? vif.has_checks : agent_config.get_has_checks();
+            s_has_txn_sample = 1'b0;
+            s_txn_cycles     = 0;
+            cg_slv_agent_cfg.sample();
+            cfg_sampled      = 1'b1;
+        end
+        `uvm_info("SLV_COV_REPORT", $sformatf(
+            "%s | Txns=%0d Beats=%0d | Protocol=%.2f%% | WSTRB=%.2f%% | Resp=%.2f%% | Cfg=%.2f%%",
+            get_full_name(), txn_sampled_cnt, beat_sampled_cnt,
+            cg_slv_txn_protocol.get_inst_coverage(),
+            cg_slv_wstrb.get_inst_coverage(),
+            cg_slv_resp.get_inst_coverage(),
+            cg_slv_agent_cfg.get_inst_coverage()), UVM_LOW)
+    endfunction
+
+endclass
+
+`endif

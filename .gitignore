@@ -1,0 +1,41 @@
+# Non-showcase local archives, study material, and external RTL case studies
+_archive/
+LEARNING/
+.vibe-wise/
+Versions/
+AXI_VIP_PULP/
+AXI_VIP_ZIPCPU/
+results_pulp/
+axi_vip_rtl_change_tracker.md
+
+# Transient workspace files (preserve temp/.gitignore)
+temp/*
+!temp/.gitignore
+
+# QuestaSim / ModelSim build and simulation outputs
+work/
+work_*/
+*.ucdb
+*.wlf
+*.log
+*.vstf
+transcript
+design.bin
+*.qwave.db/
+covhtml/
+results_cov/
+axi4logs/
+axi3logs/
+logs/
+vsim_stacktrace.vstf
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS & Office lock/temp files
+.DS_Store
+Thumbs.db
+~$*.docx
+~$*.xlsx

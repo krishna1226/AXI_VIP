@@ -1,0 +1,28 @@
+name: AXI_VIP Static Checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  static-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run multi-agent deep verification harness
+        run: python scripts/deep_verify.py
+
+      - name: Run zero-simulator static checks
+        run: python scripts/test_static_check.py
+
+      - name: Run AXI3/4 hygiene and compliance suite
+        run: python scripts/test_codebase_hygiene_and_axi_compliance.py
